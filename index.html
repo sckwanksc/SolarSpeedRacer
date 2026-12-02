@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>極速光能號：太陽能賽車（卍慈版）</title>
+  <style>
+    :root {
+      --primary: #f59e0b;
+      --primary-dark: #d97706;
+      --accent: #10b981;
+      --bg: #090d16;
+      --card-bg: rgba(30, 41, 59, 0.95);
+      --text: #f8fafc;
+      --text-muted: #cbd5e1;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang HK", "Noto Sans TC", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: none;
+    }
+
+    #game-app {
+      position: relative;
+      width: 100vw;
+      max-width: 480px;
+      height: 100vh;
+      max-height: 860px;
+      background: #1e293b;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 60px -10px rgba(0, 0, 0, 0.85);
+    }
+
+    @media (min-width: 481px) {
+      #game-app {
+        height: 92vh;
+        border-radius: 28px;
+        border: 4px solid #334155;
+      }
+    }
+
+    /* 頂部 HUD */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      z-index: 20;
+      background: linear-gradient(to bottom, rgba(15, 23, 42, 0.95), transparent);
+      pointer-events: none;
+    }
+
+    .hud-left {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .hud-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(255, 255, 255, 0.2);
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
+    }
+
+    .hud-btn {
+      pointer-events: auto;
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+      color: white;
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 4px 12px rgba(239, 68, 68, 0.4);
+      transition: transform 0.1s;
+      flex-shrink: 0;
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    #battery-container {
+      position: absolute;
+      top: 54px;
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .battery-bar-bg {
+      width: 100%;
+      height: 22px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 12px;
+      overflow: hidden;
+      position: relative;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    #battery-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #ef4444 0%, #f59e0b 50%, #10b981 100%);
+      transition: width 0.15s ease-out;
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35);
+    }
+
+    .battery-text {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: white;
+      letter-spacing: 0.5px;
+      text-shadow: 0 1px 3px rgba(0,0,0,0.9);
+      white-space: nowrap;
+    }
+
+    /* 遊戲畫布 */
+    #canvas-wrap {
+      flex: 1;
+      position: relative;
+      width: 100%;
+      height: 100%;
+      cursor: pointer;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* 衝刺按鈕 */
+    #boost-btn {
+      position: absolute;
+      bottom: 24px;
+      right: 20px;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #fbbf24, #f59e0b 50%, #ea580c);
+      border: 4px solid #fff;
+      color: #fff;
+      font-size: 1.15rem;
+      font-weight: 900;
+      cursor: pointer;
+      z-index: 25;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(245, 158, 11, 0.6), inset 0 2px 6px rgba(255,255,255,0.6);
+      transition: transform 0.1s;
+    }
+
+    #boost-btn span {
+      font-size: 0.72rem;
+      opacity: 0.9;
+      font-weight: 700;
+      margin-top: 1px;
+    }
+
+    #boost-btn:active {
+      transform: scale(0.92);
+    }
+
+    #boost-btn.disabled {
+      filter: grayscale(1);
+      opacity: 0.45;
+      pointer-events: none;
+      box-shadow: none;
+    }
+
+    /* 彈窗與覆蓋層 */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.94);
+      backdrop-filter: blur(10px);
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      overflow-y: auto;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* 首頁特大字體與簡潔排版 */
+    .hero-title {
+      font-size: 2.25rem;
+      font-weight: 900;
+      color: #fbbf24;
+      line-height: 1.2;
+      margin-bottom: 6px;
+      text-shadow: 0 4px 16px rgba(251, 191, 36, 0.4);
+    }
+
+    .hero-badge {
+      display: inline-block;
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
+      color: #fff;
+      font-weight: 800;
+      font-size: 1.05rem;
+      padding: 5px 18px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+    }
+
+    .big-info-card {
+      background: rgba(255, 255, 255, 0.08);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 18px;
+      padding: 16px 18px;
+      width: 100%;
+      margin-bottom: 14px;
+      text-align: left;
+      backdrop-filter: blur(4px);
+    }
+
+    .big-info-card h3 {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #38bdf8;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .big-info-card p {
+      font-size: 1.15rem;
+      line-height: 1.5;
+      color: #f1f5f9;
+      font-weight: 600;
+    }
+
+    .btn-main {
+      background: linear-gradient(135deg, #10b981, #059669);
+      color: white;
+      border: none;
+      width: 100%;
+      padding: 16px 20px;
+      border-radius: 16px;
+      font-size: 1.5rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(16, 185, 129, 0.4);
+      margin-top: 8px;
+      transition: transform 0.15s;
+    }
+
+    .btn-main:active {
+      transform: scale(0.97);
+    }
+
+    /* 問答視窗 */
+    .quiz-card {
+      background: #1e293b;
+      border: 3px solid #f59e0b;
+      border-radius: 22px;
+      padding: 24px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    }
+
+    .quiz-q {
+      font-size: 1.35rem;
+      font-weight: 800;
+      line-height: 1.5;
+      margin: 16px 0 22px;
+      color: #ffffff;
+    }
+
+    .quiz-options {
+      display: flex;
+      gap: 14px;
+    }
+
+    .quiz-btn {
+      flex: 1;
+      padding: 14px 10px;
+      border-radius: 14px;
+      font-size: 1.3rem;
+      font-weight: 900;
+      border: 2px solid rgba(255,255,255,0.2);
+      cursor: pointer;
+      color: white;
+      transition: transform 0.1s;
+    }
+
+    .quiz-btn:active {
+      transform: scale(0.95);
+    }
+
+    .btn-yes { background: linear-gradient(135deg, #10b981, #059669); }
+    .btn-no { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+    /* 解釋介面（無返回按鈕，純繼續） */
+    .explain-card {
+      background: #1e293b;
+      border: 3px solid #38bdf8;
+      border-radius: 22px;
+      padding: 26px 22px;
+      width: 100%;
+      max-width: 380px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+    }
+
+    .explain-result-title {
+      font-size: 1.85rem;
+      font-weight: 900;
+      margin-bottom: 12px;
+    }
+
+    .explain-text {
+      font-size: 1.25rem;
+      line-height: 1.6;
+      color: #e2e8f0;
+      margin-bottom: 22px;
+      background: rgba(0,0,0,0.3);
+      padding: 16px;
+      border-radius: 14px;
+      text-align: left;
+    }
+
+    .btn-continue {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+      color: white;
+      border: none;
+      width: 100%;
+      padding: 16px;
+      border-radius: 14px;
+      font-size: 1.4rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+    }
+
+    /* 結算介面強化版 */
+    .title-badge-wrap {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #0f172a;
+      padding: 10px 18px;
+      border-radius: 16px;
+      font-weight: 900;
+      font-size: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 18px rgba(245, 158, 11, 0.45);
+      border: 2px solid #fef08a;
+    }
+
+    .cheer-box {
+      font-size: 1.15rem;
+      line-height: 1.5;
+      color: #f1f5f9;
+      font-weight: 700;
+      margin-bottom: 16px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1.5px solid rgba(56, 189, 248, 0.3);
+      padding: 12px 16px;
+      border-radius: 14px;
+      width: 100%;
+    }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      font-size: 1.2rem;
+      font-weight: 700;
+      padding: 9px 0;
+      border-bottom: 1px dashed rgba(255,255,255,0.15);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="game-app">
+    <!-- 頂部狀態 HUD -->
+    <div id="hud">
+      <div class="hud-left">
+        <div class="hud-box">🏁 <span id="dist-display">0</span>m</div>
+        <div class="hud-box">⭐ <span id="star-display">0</span></div>
+        <div class="hud-box">❓ <span id="quiz-display">0</span></div>
+      </div>
+      <button class="hud-btn" id="exit-btn">🏠 退出</button>
+    </div>
+
+    <!-- 電量條 -->
+    <div id="battery-container">
+      <div class="battery-bar-bg">
+        <div id="battery-fill"></div>
+        <div class="battery-text" id="battery-text">太陽能電力: 100%</div>
+      </div>
+    </div>
+
+    <!-- 畫布與衝刺 -->
+    <div id="canvas-wrap">
+      <canvas id="gameCanvas"></canvas>
+      <button id="boost-btn">🚀<br>衝刺<span>(點擊/空白鍵)</span></button>
+    </div>
+
+    <!-- 首頁覆蓋層 -->
+    <div class="overlay" id="start-overlay">
+      <div class="hero-title">極速光能號</div>
+      <div class="hero-badge">卍慈科普活動</div>
+
+      <div class="big-info-card">
+        <h3>🎮 玩法說明</h3>
+        <p>• 左右滑動手指或滑鼠轉向<br>• <strong>輕點一下畫面</strong>或按空白鍵即可<strong>衝刺！</strong><br>• <strong>避開樹蔭</strong>，否則電量急速流失！</p>
+      </div>
+
+      <div class="big-info-card">
+        <h3>🌱 太陽能好處</h3>
+        <p>• <strong>零排放</strong>：天然發電，保護地球<br>• <strong>取之不盡</strong>：只要有太陽就有源源動力！</p>
+      </div>
+
+      <button class="btn-main" id="start-btn">⚡ 立即開始！</button>
+    </div>
+
+    <!-- 是非題彈窗 -->
+    <div class="overlay hidden" id="quiz-overlay">
+      <div class="quiz-card">
+        <div style="font-size: 2.2rem; font-weight: 900; color: #fbbf24;">☀️ 太陽能小問答</div>
+        <div class="quiz-q" id="quiz-question">問題加載中...</div>
+        <div class="quiz-options">
+          <button class="quiz-btn btn-yes" id="ans-true">⭕ 是</button>
+          <button class="quiz-btn btn-no" id="ans-false">❌ 非</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 答案與解釋彈窗（無返回按鈕） -->
+    <div class="overlay hidden" id="explain-overlay">
+      <div class="explain-card">
+        <div class="explain-result-title" id="explain-title">答對了！🎉</div>
+        <div class="explain-text" id="explain-content">解析內容...</div>
+        <button class="btn-continue" id="explain-continue-btn">🚀 繼續奔馳！</button>
+      </div>
+    </div>
+
+    <!-- 結算彈窗 -->
+    <div class="overlay hidden" id="gameover-overlay">
+      <div class="hero-title" style="color: #ef4444; font-size: 2.1rem; margin-bottom: 8px;">⚡ 電力耗盡！</div>
+
+      <!-- 動態稱號 -->
+      <div class="title-badge-wrap" id="title-badge">
+        🏆 榮譽稱號加載中
+      </div>
+
+      <!-- 溫馨鼓勵字句 -->
+      <div class="cheer-box" id="cheer-message">
+        鼓勵話語加載中...
+      </div>
+
+      <div style="background: rgba(255,255,255,0.06); padding: 14px 18px; border-radius: 16px; width: 100%; margin-bottom: 16px;">
+        <div class="stat-row">
+          <span>行駛總距離:</span>
+          <span id="final-dist" style="color: #38bdf8;">0 米</span>
+        </div>
+        <div class="stat-row">
+          <span>收集光能星:</span>
+          <span id="final-stars" style="color: #fbbf24;">0 個</span>
+        </div>
+        <div class="stat-row" style="border-bottom: none;">
+          <span>答對題目數:</span>
+          <span id="final-quiz" style="color: #10b981;">0 題</span>
+        </div>
+      </div>
+
+      <button class="btn-main" id="restart-btn">🔄 再玩一次！</button>
+    </div>
+  </div>
+
+  <script>
+    // 遊戲題庫
+    const QUIZ_BANK = [
+      {
+        q: "太陽能發電過程會產生有害的廢氣嗎？",
+        ans: false,
+        exp: "太陽能是天然清潔能源，吸收光能轉換為電能，完全零廢氣、零排放！"
+      },
+      {
+        q: "晚上的時候，太陽能板可以吸收月光發出一樣多的電嗎？",
+        ans: false,
+        exp: "月光的光照強度遠遠不足以驅動太陽能板，所以夜晚需要靠電池儲存的電量！"
+      },
+      {
+        q: "太陽能板上的灰塵太厚，會降低發電效率嗎？",
+        ans: true,
+        exp: "灰塵會遮擋陽光照射，因此定期清潔太陽能板能吸收更多光能！"
+      },
+      {
+        q: "太陽能屬於取之不盡、用之不竭的可再生能源嗎？",
+        ans: true,
+        exp: "太陽每天都會升起並持續輻射光和熱，是地球上最重要的可再生能源！"
+      },
+      {
+        q: "把車子停在陰涼樹蔭下，太陽能充電會更快嗎？",
+        ans: false,
+        exp: "樹蔭會遮擋陽光！太陽能賽車必須在陽光充足的地方才能快速發電。"
+      }
+    ];
+
+    // Canvas 與核心狀態
+    const canvasWrap = document.getElementById("canvas-wrap");
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let appWidth = 0;
+    let appHeight = 0;
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width;
+      canvas.height = rect.height;
+      appWidth = rect.width;
+      appHeight = rect.height;
+    }
+    window.addEventListener("resize", resizeCanvas);
+
+    // 遊戲數據：平緩基礎速度（3.0）
+    let gameState = "MENU"; // MENU, PLAYING, QUIZ, EXPLAIN, GAMEOVER
+    let distance = 0;
+    let battery = 100;
+    let speed = 0;
+    let baseSpeed = 3.0;
+    let boostActive = false;
+    let boostTime = 0;
+    let starsCollected = 0;
+    let quizSolved = 0;
+    let currentQuizIndex = 0;
+
+    // 動畫計時器
+    let animTime = 0;
+    let roadScrollOffset = 0;
+
+    // 車輛座標與控制
+    const car = {
+      x: 0,
+      y: 0,
+      width: 44,
+      height: 76,
+      targetX: 0
+    };
+
+    // 障礙、道具與兩側行道樹
+    let shadows = [];
+    let items = [];
+    let roadDecorations = [];
+    let lastSpawnY = 0;
+
+    // 觸控/點擊手勢判斷（區分拖曳轉向與輕觸衝刺）
+    let pointerStartX = 0;
+    let pointerStartY = 0;
+    let pointerStartTime = 0;
+    let hasMovedSignificantly = false;
+
+    // DOM 元素
+    const distDisplay = document.getElementById("dist-display");
+    const starDisplay = document.getElementById("star-display");
+    const quizDisplay = document.getElementById("quiz-display");
+    const batteryFill = document.getElementById("battery-fill");
+    const batteryText = document.getElementById("battery-text");
+    const boostBtn = document.getElementById("boost-btn");
+
+    const startOverlay = document.getElementById("start-overlay");
+    const quizOverlay = document.getElementById("quiz-overlay");
+    const explainOverlay = document.getElementById("explain-overlay");
+    const gameoverOverlay = document.getElementById("gameover-overlay");
+
+    const quizQuestionEl = document.getElementById("quiz-question");
+    const explainTitleEl = document.getElementById("explain-title");
+    const explainContentEl = document.getElementById("explain-content");
+
+    const titleBadgeEl = document.getElementById("title-badge");
+    const cheerMessageEl = document.getElementById("cheer-message");
+
+    // 更新賽車目標 X 座標
+    function updateCarTarget(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const posX = clientX - rect.left;
+      const roadPadding = 36;
+      car.targetX = Math.max(roadPadding + car.width / 2, Math.min(appWidth - roadPadding - car.width / 2, posX));
+    }
+
+    // 衝刺觸發邏輯
+    function tryTriggerBoost() {
+      if (gameState === "PLAYING" && battery >= 15 && !boostActive) {
+        battery -= 15;
+        triggerBoost(2.5);
+      }
+    }
+
+    function triggerBoost(duration) {
+      boostActive = true;
+      boostTime = duration;
+    }
+
+    // 指標按下事件
+    function handlePointerDown(e) {
+      if (gameState !== "PLAYING") return;
+      // 避免點擊右上角退出按鈕時誤觸衝刺
+      if (e.target.closest("#exit-btn")) return;
+
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+      pointerStartX = clientX;
+      pointerStartY = clientY;
+      pointerStartTime = performance.now();
+      hasMovedSignificantly = false;
+
+      updateCarTarget(clientX);
+    }
+
+    // 指標移動事件（平滑轉向）
+    function handlePointerMove(e) {
+      if (gameState !== "PLAYING") return;
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+
+      const deltaX = Math.abs(clientX - pointerStartX);
+      const deltaY = Math.abs(clientY - pointerStartY);
+
+      if (deltaX > 10 || deltaY > 10) {
+        hasMovedSignificantly = true;
+      }
+
+      updateCarTarget(clientX);
+    }
+
+    // 指標抬起事件（判定是否為輕點/單擊衝刺）
+    function handlePointerUp(e) {
+      if (gameState !== "PLAYING") return;
+      if (e.target.closest("#exit-btn") || e.target.closest("#boost-btn")) return;
+
+      const pressDuration = performance.now() - pointerStartTime;
+      // 若按壓時間在 320ms 內，且沒有大幅位移，判定為「點擊/觸碰一下」
+      if (pressDuration < 320 && !hasMovedSignificantly) {
+        tryTriggerBoost();
+      }
+    }
+
+    // 綁定畫布與全域觸控/滑鼠監聽
+    window.addEventListener("mousedown", handlePointerDown);
+    window.addEventListener("mousemove", handlePointerMove);
+    window.addEventListener("mouseup", handlePointerUp);
+
+    window.addEventListener("touchstart", handlePointerDown, { passive: false });
+    window.addEventListener("touchmove", handlePointerMove, { passive: false });
+    window.addEventListener("touchend", handlePointerUp, { passive: false });
+
+    // 衝刺按鈕獨立點擊
+    boostBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      tryTriggerBoost();
+    });
+
+    // 支援空白鍵（Spacebar）衝刺
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" || e.key === " ") {
+        e.preventDefault();
+        tryTriggerBoost();
+      }
+    });
+
+    // 初始化遊戲
+    function initGame() {
+      resizeCanvas();
+      gameState = "PLAYING";
+      distance = 0;
+      battery = 100;
+      speed = baseSpeed;
+      boostActive = false;
+      boostTime = 0;
+      starsCollected = 0;
+      quizSolved = 0;
+      roadScrollOffset = 0;
+
+      // 重設 HUD 數值顯示
+      distDisplay.textContent = "0";
+      starDisplay.textContent = "0";
+      quizDisplay.textContent = "0";
+
+      car.x = appWidth / 2;
+      car.y = appHeight - 110;
+      car.targetX = car.x;
+
+      shadows = [];
+      items = [];
+      roadDecorations = [];
+      lastSpawnY = 0;
+
+      // 生成首批行道樹與賽道元素
+      for (let y = -200; y < appHeight + 200; y += 120) {
+        spawnSideTree(y);
+      }
+
+      for (let i = 0; i < 3; i++) {
+        spawnTrackElement(-i * 320 - 200);
+      }
+
+      startOverlay.classList.add("hidden");
+      quizOverlay.classList.add("hidden");
+      explainOverlay.classList.add("hidden");
+      gameoverOverlay.classList.add("hidden");
+    }
+
+    function spawnSideTree(yPos) {
+      roadDecorations.push({
+        side: Math.random() > 0.5 ? 'left' : 'right',
+        y: yPos,
+        r: 16 + Math.random() * 8
+      });
+    }
+
+    // 生成賽道元素
+    function spawnTrackElement(yPos) {
+      const roadInnerW = appWidth - 64;
+      const shadowLen = distance > 250 ? 210 : 150;
+      const shadowW = roadInnerW * 0.5;
+      const shadowX = Math.random() > 0.5 ? 36 : appWidth - shadowW - 36;
+
+      shadows.push({
+        x: shadowX,
+        y: yPos,
+        w: shadowW,
+        h: shadowLen
+      });
+
+      // 75% 機率生成道具
+      if (Math.random() < 0.75) {
+        const isQuiz = Math.random() < 0.28;
+        items.push({
+          type: isQuiz ? "QUIZ" : "STAR",
+          x: 50 + Math.random() * (appWidth - 100),
+          y: yPos - 90,
+          radius: 20,
+          active: true,
+          rot: Math.random() * Math.PI
+        });
+      }
+
+      spawnSideTree(yPos);
+      spawnSideTree(yPos - 120);
+    }
+
+    // 問答觸發
+    function showQuiz() {
+      gameState = "QUIZ";
+      currentQuizIndex = Math.floor(Math.random() * QUIZ_BANK.length);
+      quizQuestionEl.textContent = QUIZ_BANK[currentQuizIndex].q;
+      quizOverlay.classList.remove("hidden");
+    }
+
+    function handleQuizAnswer(userAns) {
+      quizOverlay.classList.add("hidden");
+      const quiz = QUIZ_BANK[currentQuizIndex];
+      const isCorrect = (userAns === quiz.ans);
+
+      if (isCorrect) {
+        quizSolved++;
+        quizDisplay.textContent = quizSolved;
+        explainTitleEl.textContent = "答對了！🎉";
+        explainTitleEl.style.color = "#10b981";
+        battery = Math.min(100, battery + 20);
+        triggerBoost(3.0);
+      } else {
+        explainTitleEl.textContent = "答錯了！💨";
+        explainTitleEl.style.color = "#ef4444";
+        battery = Math.max(0, battery - 15);
+      }
+
+      explainContentEl.innerHTML = `<strong>正確答案：${quiz.ans ? '⭕ 是' : '❌ 非'}</strong><br><br>${quiz.exp}`;
+      gameState = "EXPLAIN";
+      explainOverlay.classList.remove("hidden");
+    }
+
+    document.getElementById("ans-true").addEventListener("click", () => handleQuizAnswer(true));
+    document.getElementById("ans-false").addEventListener("click", () => handleQuizAnswer(false));
+
+    // 解釋介面繼續按鈕
+    document.getElementById("explain-continue-btn").addEventListener("click", () => {
+      explainOverlay.classList.add("hidden");
+      if (battery <= 0) {
+        gameOver();
+      } else {
+        gameState = "PLAYING";
+      }
+    });
+
+    // 遊戲結束：計算稱號與鼓勵語
+    function gameOver() {
+      gameState = "GAMEOVER";
+      const finalMeters = Math.floor(distance);
+      document.getElementById("final-dist").textContent = `${finalMeters} 米`;
+      document.getElementById("final-stars").textContent = `${starsCollected} 個`;
+      document.getElementById("final-quiz").textContent = `${quizSolved} 題`;
+
+      // 綜合評分評估
+      let badgeTitle = "";
+      let cheerText = "";
+
+      if (finalMeters >= 400 || (finalMeters >= 300 && starsCollected >= 8)) {
+        badgeTitle = "🌟 傳奇光能超跑神 🌟";
+        cheerText = "太驚人了！你宛如陽光的化身，靈活穿梭樹蔭，是卍慈最頂尖的綠能賽車手！";
+      } else if (finalMeters >= 250 || starsCollected >= 5) {
+        badgeTitle = "🚀 綠色先鋒領航員";
+        cheerText = "表現超棒！你對太陽能的掌控非常敏銳，已經成功領跑綠色未來，再衝刺一次挑戰極限吧！";
+      } else if (finalMeters >= 120) {
+        badgeTitle = "☀️ 陽光追逐小達人";
+        cheerText = "做得好！你已經學會把握陽光前進的訣竅，下次試著提早避開樹蔭，成績一定會更棒！";
+      } else {
+        badgeTitle = "🌱 綠能探索萌芽者";
+        cheerText = "別灰心！這是一次很棒的嘗試！記住多吸收金色陽光星、避開陰影，你一定能跑得更遠！";
+      }
+
+      titleBadgeEl.textContent = badgeTitle;
+      cheerMessageEl.textContent = cheerText;
+
+      gameoverOverlay.classList.remove("hidden");
+    }
+
+    // 按鈕綁定
+    document.getElementById("start-btn").addEventListener("click", initGame);
+    document.getElementById("restart-btn").addEventListener("click", initGame);
+    document.getElementById("exit-btn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      gameState = "MENU";
+      startOverlay.classList.remove("hidden");
+      quizOverlay.classList.add("hidden");
+      explainOverlay.classList.add("hidden");
+      gameoverOverlay.classList.add("hidden");
+    });
+
+    // 主遊戲循環
+    let lastTime = performance.now();
+
+    function gameLoop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.1);
+      lastTime = now;
+      animTime += dt;
+
+      if (gameState === "PLAYING") {
+        update(dt);
+      }
+
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function update(dt) {
+      // 賽車平滑跟隨
+      car.x += (car.targetX - car.x) * 0.18;
+
+      // 衝刺計算
+      if (boostActive) {
+        boostTime -= dt;
+        speed = baseSpeed * 1.8;
+        if (boostTime <= 0) boostActive = false;
+      } else {
+        speed = baseSpeed;
+      }
+
+      // 檢查是否在樹蔭下
+      let inShadow = false;
+      for (let s of shadows) {
+        if (
+          car.x + car.width / 2 > s.x &&
+          car.x - car.width / 2 < s.x + s.w &&
+          car.y + car.height / 2 > s.y &&
+          car.y - car.height / 2 < s.y + s.h
+        ) {
+          inShadow = true;
+          break;
+        }
+      }
+
+      // 電量動態計算：樹蔭急速耗電
+      if (inShadow) {
+        battery -= dt * 20; // 約5秒耗盡
+        speed *= 0.75;
+      } else {
+        battery += dt * 4.5; // 陽光下充電回血
+        if (battery > 100) battery = 100;
+      }
+
+      // 電量耗盡判定
+      if (battery <= 0) {
+        battery = 0;
+        gameOver();
+        return;
+      }
+
+      // 行駛距離更新
+      distance += (speed * dt * 4.5);
+      distDisplay.textContent = Math.floor(distance);
+
+      // HUD 電量條更新
+      batteryFill.style.width = `${battery}%`;
+      batteryText.textContent = inShadow 
+        ? `⚠️ 進入樹蔭！急速耗電 (${Math.round(battery)}%)` 
+        : `☀️ 陽光照射充電中 (${Math.round(battery)}%)`;
+
+      // 衝刺按鈕狀態
+      if (battery < 15 || boostActive) {
+        boostBtn.classList.add("disabled");
+      } else {
+        boostBtn.classList.remove("disabled");
+      }
+
+      // 賽道物體滾動
+      const scrollStep = speed * 68 * dt;
+      roadScrollOffset = (roadScrollOffset + scrollStep) % 60;
+
+      for (let s of shadows) {
+        s.y += scrollStep;
+      }
+
+      for (let tree of roadDecorations) {
+        tree.y += scrollStep;
+      }
+
+      for (let item of items) {
+        item.y += scrollStep;
+
+        // 碰撞檢查
+        if (item.active && Math.hypot(car.x - item.x, car.y - item.y) < item.radius + 24) {
+          item.active = false;
+          if (item.type === "STAR") {
+            starsCollected++;
+            starDisplay.textContent = starsCollected;
+            battery = Math.min(100, battery + 18);
+          } else if (item.type === "QUIZ") {
+            showQuiz();
+            return;
+          }
+        }
+      }
+
+      // 清理超出畫面的元素
+      shadows = shadows.filter(s => s.y < appHeight + 220);
+      items = items.filter(i => i.y < appHeight + 120);
+      roadDecorations = roadDecorations.filter(t => t.y < appHeight + 120);
+
+      // 持續生成新路段
+      lastSpawnY += scrollStep;
+      if (lastSpawnY > 340) {
+        spawnTrackElement(-180);
+        lastSpawnY = 0;
+      }
+    }
+
+    // 輔助函式：繪製五角星芒
+    function drawStarPath(c, cx, cy, spikes, outerRadius, innerRadius) {
+      let rot = (Math.PI / 2) * 3;
+      let x = cx;
+      let y = cy;
+      const step = Math.PI / spikes;
+
+      c.beginPath();
+      c.moveTo(cx, cy - outerRadius);
+      for (let i = 0; i < spikes; i++) {
+        x = cx + Math.cos(rot) * outerRadius;
+        y = cy + Math.sin(rot) * outerRadius;
+        c.lineTo(x, y);
+        rot += step;
+
+        x = cx + Math.cos(rot) * innerRadius;
+        y = cy + Math.sin(rot) * innerRadius;
+        c.lineTo(x, y);
+        rot += step;
+      }
+      c.lineTo(cx, cy - outerRadius);
+      c.closePath();
+    }
+
+    // 美化繪製道具：陽光星
+    function renderSolarStar(item) {
+      ctx.save();
+      ctx.translate(item.x, item.y);
+
+      // 旋轉與脈動縮放
+      const pulse = 1 + Math.sin(animTime * 5) * 0.08;
+      ctx.scale(pulse, pulse);
+      ctx.rotate(animTime * 1.8);
+
+      // 外層柔和發光漸變光暈
+      const glowGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, item.radius + 14);
+      glowGrad.addColorStop(0, "rgba(254, 240, 138, 0.85)");
+      glowGrad.addColorStop(0.5, "rgba(245, 158, 11, 0.4)");
+      glowGrad.addColorStop(1, "rgba(245, 158, 11, 0)");
+      ctx.fillStyle = glowGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, item.radius + 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 底層發光金黃光環
+      ctx.fillStyle = "#f59e0b";
+      ctx.beginPath();
+      ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 繪製金色立體星芒
+      const starGrad = ctx.createLinearGradient(-item.radius, -item.radius, item.radius, item.radius);
+      starGrad.addColorStop(0, "#ffffff");
+      starGrad.addColorStop(0.4, "#fef08a");
+      starGrad.addColorStop(1, "#f59e0b");
+      ctx.fillStyle = starGrad;
+      drawStarPath(ctx, 0, 0, 5, item.radius * 0.95, item.radius * 0.45);
+      ctx.fill();
+
+      // 星心高光
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.arc(-2, -2, 3, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // 美化繪製道具：問答球
+    function renderQuizOrb(item) {
+      ctx.save();
+      ctx.translate(item.x, item.y);
+
+      const pulse = 1 + Math.cos(animTime * 6) * 0.08;
+      ctx.scale(pulse, pulse);
+
+      // 外部科技脈衝光環
+      const glowGrad = ctx.createRadialGradient(0, 0, 6, 0, 0, item.radius + 16);
+      glowGrad.addColorStop(0, "rgba(192, 132, 252, 0.9)");
+      glowGrad.addColorStop(0.6, "rgba(139, 92, 246, 0.35)");
+      glowGrad.addColorStop(1, "rgba(139, 92, 246, 0)");
+      ctx.fillStyle = glowGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, item.radius + 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 旋轉動態虛線光圈
+      ctx.save();
+      ctx.rotate(-animTime * 2);
+      ctx.strokeStyle = "#a855f7";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.arc(0, 0, item.radius + 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+
+      // 球體漸層 (深紫至晶透亮紫)
+      const ballGrad = ctx.createRadialGradient(-4, -6, 2, 0, 0, item.radius);
+      ballGrad.addColorStop(0, "#c084fc");
+      ballGrad.addColorStop(0.4, "#8b5cf6");
+      ballGrad.addColorStop(1, "#4c1d95");
+      ctx.fillStyle = ballGrad;
+      ctx.beginPath();
+      ctx.arc(0, 0, item.radius, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 白色發光問號文字
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 20px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.shadowColor = "#e9d5ff";
+      ctx.shadowBlur = 6;
+      ctx.fillText("?", 0, 1);
+      ctx.shadowBlur = 0;
+
+      ctx.restore();
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, appWidth, appHeight);
+
+      const roadMargin = 32;
+      const roadWidth = appWidth - roadMargin * 2;
+
+      // 1. 兩側綠色草地背景
+      ctx.fillStyle = "#15803d";
+      ctx.fillRect(0, 0, appWidth, appHeight);
+
+      // 草原微光紋理
+      ctx.fillStyle = "#166534";
+      for (let tree of roadDecorations) {
+        ctx.beginPath();
+        const treeX = tree.side === 'left' ? 14 : appWidth - 14;
+        ctx.arc(treeX, tree.y, tree.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. 紅白相間賽車道牙 (Kerb / 路肩)
+      const kerbWidth = 8;
+      const kerbSegmentH = 24;
+      const kerbOffset = roadScrollOffset % (kerbSegmentH * 2);
+
+      for (let y = -kerbSegmentH * 2; y < appHeight + kerbSegmentH * 2; y += kerbSegmentH) {
+        const isRed = Math.floor((y - kerbOffset) / kerbSegmentH) % 2 === 0;
+        ctx.fillStyle = isRed ? "#ef4444" : "#ffffff";
+        ctx.fillRect(roadMargin - kerbWidth, y + kerbOffset, kerbWidth, kerbSegmentH);
+        ctx.fillRect(roadMargin + roadWidth, y + kerbOffset, kerbWidth, kerbSegmentH);
+      }
+
+      // 3. 柏油賽道主體
+      const asphaltGrad = ctx.createLinearGradient(roadMargin, 0, roadMargin + roadWidth, 0);
+      asphaltGrad.addColorStop(0, "#334155");
+      asphaltGrad.addColorStop(0.12, "#475569");
+      asphaltGrad.addColorStop(0.5, "#64748b");
+      asphaltGrad.addColorStop(0.88, "#475569");
+      asphaltGrad.addColorStop(1, "#334155");
+      ctx.fillStyle = asphaltGrad;
+      ctx.fillRect(roadMargin, 0, roadWidth, appHeight);
+
+      // 4. 車道分隔虛線
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
+      ctx.lineWidth = 5;
+      ctx.lineCap = "round";
+      ctx.setLineDash([28, 26]);
+      ctx.lineDashOffset = -roadScrollOffset;
+      ctx.beginPath();
+      ctx.moveTo(appWidth / 2, -30);
+      ctx.lineTo(appWidth / 2, appHeight + 30);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 5. 繪製樹蔭障礙
+      for (let s of shadows) {
+        const shadowGrad = ctx.createLinearGradient(s.x, s.y, s.x, s.y + s.h);
+        shadowGrad.addColorStop(0, "rgba(15, 23, 42, 0.72)");
+        shadowGrad.addColorStop(1, "rgba(15, 23, 42, 0.82)");
+        ctx.fillStyle = shadowGrad;
+        ctx.beginPath();
+        ctx.roundRect(s.x, s.y, s.w, s.h, 20);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(22, 101, 52, 0.35)";
+        ctx.beginPath();
+        ctx.arc(s.x + 32, s.y + 35, 28, 0, Math.PI * 2);
+        ctx.arc(s.x + s.w - 32, s.y + s.h - 35, 34, 0, Math.PI * 2);
+        ctx.arc(s.x + s.w / 2, s.y + s.h / 2, 38, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(74, 222, 128, 0.25)";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // 6. 繪製美化道具
+      for (let item of items) {
+        if (!item.active) continue;
+        if (item.type === "STAR") {
+          renderSolarStar(item);
+        } else {
+          renderQuizOrb(item);
+        }
+      }
+
+      // 7. 繪製精緻賽車
+      if (gameState === "PLAYING" || gameState === "QUIZ" || gameState === "EXPLAIN") {
+        ctx.save();
+        ctx.translate(car.x, car.y);
+
+        // 賽車車底陰影
+        ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+        ctx.beginPath();
+        ctx.ellipse(0, 8, car.width / 2 + 4, car.height / 2 + 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 衝刺粒子火焰
+        if (boostActive) {
+          const flameH = 30 + Math.random() * 16;
+          const flameGrad = ctx.createLinearGradient(0, car.height / 2, 0, car.height / 2 + flameH);
+          flameGrad.addColorStop(0, "#fbbf24");
+          flameGrad.addColorStop(0.4, "#f97316");
+          flameGrad.addColorStop(1, "rgba(239, 68, 68, 0)");
+
+          ctx.fillStyle = flameGrad;
+          ctx.beginPath();
+          ctx.moveTo(-14, car.height / 2);
+          ctx.lineTo(-8, car.height / 2 + flameH);
+          ctx.lineTo(-2, car.height / 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(2, car.height / 2);
+          ctx.lineTo(8, car.height / 2 + flameH);
+          ctx.lineTo(14, car.height / 2);
+          ctx.fill();
+        }
+
+        // 輪胎 (四輪)
+        ctx.fillStyle = "#0f172a";
+        const wW = 7, wH = 18;
+        ctx.fillRect(-car.width / 2 - 3, -car.height / 2 + 10, wW, wH);
+        ctx.fillRect(car.width / 2 - 4, -car.height / 2 + 10, wW, wH);
+        ctx.fillRect(-car.width / 2 - 3, car.height / 2 - 28, wW, wH);
+        ctx.fillRect(car.width / 2 - 4, car.height / 2 - 28, wW, wH);
+
+        // 車體主身
+        const bodyGrad = ctx.createLinearGradient(-car.width / 2, 0, car.width / 2, 0);
+        bodyGrad.addColorStop(0, "#1d4ed8");
+        bodyGrad.addColorStop(0.3, "#3b82f6");
+        bodyGrad.addColorStop(0.7, "#60a5fa");
+        bodyGrad.addColorStop(1, "#1e40af");
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath();
+        ctx.roundRect(-car.width / 2, -car.height / 2, car.width, car.height, 12);
+        ctx.fill();
+
+        // 車頂高科技太陽能晶片面板
+        const panelGrad = ctx.createLinearGradient(0, -car.height / 2 + 12, 0, car.height / 2 - 20);
+        panelGrad.addColorStop(0, "#0369a1");
+        panelGrad.addColorStop(1, "#082f49");
+        ctx.fillStyle = panelGrad;
+        ctx.beginPath();
+        ctx.roundRect(-car.width / 2 + 5, -car.height / 2 + 12, car.width - 10, car.height - 32, 6);
+        ctx.fill();
+
+        // 太陽能面板矽晶格網線
+        ctx.strokeStyle = "rgba(125, 211, 252, 0.75)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(0, -car.height / 2 + 12);
+        ctx.lineTo(0, car.height / 2 - 20);
+        for (let py = -car.height / 2 + 22; py < car.height / 2 - 22; py += 10) {
+          ctx.moveTo(-car.width / 2 + 7, py);
+          ctx.lineTo(car.width / 2 - 7, py);
+        }
+        ctx.stroke();
+
+        // 車頭防撞桿與前車燈
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.arc(-12, -car.height / 2 + 3, 3, 0, Math.PI * 2);
+        ctx.arc(12, -car.height / 2 + 3, 3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+    }
+
+    // 啟動遊戲
+    resizeCanvas();
+    requestAnimationFrame(gameLoop);
+  </script>
+</body>
+</html>
